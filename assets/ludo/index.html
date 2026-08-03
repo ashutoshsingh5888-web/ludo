@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#141a22">
+<title>Ludo — Play on the go</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --felt-1:#0f1319; --felt-2:#1b222c; --felt-3:#141a22;
+    --walnut:#3b2a20; --walnut-dark:#281b14; --brass:#c79a56; --brass-light:#e3c07d;
+    --board:#efe4c9; --board-alt:#f6efdb; --ink:#2a2118; --ink-soft:#6b5e4d;
+    --red:#e0483e; --red-d:#a52f27; --red-l:#f6bdb8;
+    --green:#2e8b57; --green-d:#1f5f3d; --green-l:#bfe4d1;
+    --yellow:#f0b429; --yellow-d:#b9820b; --yellow-l:#fbe3ac;
+    --blue:#2f6fed; --blue-d:#1f4fb0; --blue-l:#bcd0fb;
+    --radius-lg:22px; --radius-md:14px;
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.2);
+    --shadow-md: 0 4px 8px rgba(0,0,0,0.3);
+    --shadow-lg: 0 10px 20px rgba(0,0,0,0.4);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; min-height:100dvh;
+    background:
+      radial-gradient(ellipse at 50% -10%, #232c39 0%, transparent 60%),
+      linear-gradient(160deg,var(--felt-1),var(--felt-2) 55%,var(--felt-3));
+    font-family:'Inter',system-ui,sans-serif;
+    color:#eee6d6;
+    display:flex; flex-direction:column; align-items:center;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+    overflow-x:hidden;
+  }
+  h1,.brand{font-family:'Baloo 2',sans-serif;}
+
+  .topbar{
+    width:100%; max-width:520px; display:flex; align-items:center; justify-content:space-between; 
+    margin-bottom:16px; padding: 0 4px;
+  }
+  .brand{
+    font-size:28px; font-weight:800; letter-spacing:1px; color:var(--brass-light); 
+    display:flex; align-items:center; gap:10px; margin:0;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+  .brand .die-emoji{ filter:drop-shadow(0 2px 3px rgba(0,0,0,.5)); transform: scale(1.1); }
+  .icon-btn{
+    width:42px; height:42px; border-radius:50%; border:1px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.08); color:#e7dcc4; font-size:18px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition: all 0.2s ease; box-shadow: var(--shadow-sm);
+  }
+  .icon-btn:hover{ background:rgba(255,255,255,.15); transform: translateY(-2px); }
+  .icon-btn:active{ background:rgba(255,255,255,.2); transform: translateY(0); }
+
+  .turnbar{
+    width:100%; max-width:520px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+    border-radius:var(--radius-md); padding:12px 16px; display:flex; align-items:center; gap:12px; 
+    margin-bottom:16px; box-shadow: var(--shadow-sm);
+  }
+  .turn-dot{
+    width:18px; height:18px; border-radius:50%; 
+    box-shadow:0 0 0 3px rgba(255,255,255,.15), inset 0 -3px 4px rgba(0,0,0,.25);
+    transition: all 0.3s ease;
+  }
+  .turn-text{ flex:1; font-size:15px; line-height:1.3; }
+  .turn-text b{ font-family:'Baloo 2'; font-size:16px; }
+  .turn-status{ display:block; font-size:13px; color:#b7ad99; margin-top:2px; font-weight:500; }
+  .home-tally{ display:flex; gap:8px; font-size:12px; color:#cfc6b0; font-weight:600; }
+  .home-tally span{
+    background:rgba(0,0,0,.25); padding:3px 8px; border-radius:10px;
+    display:flex; align-items:center; gap:4px;
+  }
+
+  .board-frame{
+    width:min(94vw,520px); aspect-ratio:1/1; background:linear-gradient(155deg,var(--walnut),var(--walnut-dark));
+    border-radius:28px; padding:12px; box-shadow:var(--shadow-lg), inset 0 0 0 2px rgba(0,0,0,.3);
+    position:relative; overflow: hidden;
+  }
+  .board-frame::before{
+    content:""; position:absolute; inset:6px; border-radius:22px; pointer-events:none;
+    border:2px solid var(--brass); opacity:.6;
+  }
+  #board{
+    position:relative; width:100%; height:100%;
+    display:grid; grid-template-columns:repeat(15,1fr); grid-template-rows:repeat(15,1fr);
+    background:var(--walnut-dark); border-radius:16px; overflow:hidden;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
+  }
+  .cell{
+    background:var(--board); border:.5px solid rgba(60,45,25,.18);
+    position:relative; display:flex; align-items:center; justify-content:center;
+    z-index:2;
+  }
+  .cell.safe{ background:var(--board-alt); }
+  .cell.safe::after{ content:"★"; font-size:10px; color:var(--ink-soft); opacity:.6; position:absolute; }
+  .cell.entry-red{background:var(--red);} 
+  .cell.entry-green{background:var(--green);}
+  .cell.entry-yellow{background:var(--yellow);} 
+  .cell.entry-blue{background:var(--blue);}
+  .homecol-red{background:var(--red-l);} 
+  .homecol-green{background:var(--green-l);}
+  .homecol-yellow{background:var(--yellow-l);} 
+  .homecol-blue{background:var(--blue-l);}
+
+  .yard{
+    position:relative; border-radius:20px; display:flex; align-items:center; justify-content:center; 
+    padding:10%; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
+  }
+  .yard-red{background:var(--red);} 
+  .yard-green{background:var(--green);}
+  .yard-yellow{background:var(--yellow);} 
+  .yard-blue{background:var(--blue);}
+  .yard-inner{
+    width:100%; height:100%; background:rgba(255,255,255,.9); border-radius:16px;
+    display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:10%; padding:12%;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
+  }
+  .yard-slot{
+    border-radius:50%; background:rgba(0,0,0,.08); display:flex; align-items:center; justify-content:center; 
+    position:relative; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
+  }
+
+  .center-home{
+    position:relative; overflow:hidden; border-radius:8px;
+    background:conic-gradient(from 0deg at 50% 50%,
+      var(--yellow) 0deg 90deg, var(--blue) 90deg 180deg, var(--red) 180deg 270deg, var(--green) 270deg 360deg);
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.25);
+    z-index:1;
+  }
+  .center-home::after{
+    content:"🎲"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:16px; filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));
+  }
+
+  .token{
+    width:72%; height:72%; border-radius:50%; position:relative; cursor:default;
+    box-shadow:0 3px 5px rgba(0,0,0,.5), inset 0 3px 3px rgba(255,255,255,.6), inset 0 -4px 5px rgba(0,0,0,.3);
+    border:1.8px solid rgba(0,0,0,.25);
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 10;
+  }
+  .token::before{
+    content:""; position:absolute; top:14%; left:20%; width:35%; height:22%; border-radius:50%; 
+    background:rgba(255,255,255,.6);
+  }
+  .token-red{background:radial-gradient(circle at 35% 30%,#ff8177,var(--red) 60%,var(--red-d));}
+  .token-green{background:radial-gradient(circle at 35% 30%,#6fd6a0,var(--green) 60%,var(--green-d));}
+  .token-yellow{background:radial-gradient(circle at 35% 30%,#ffe08a,var(--yellow) 60%,var(--yellow-d));}
+  .token-blue{background:radial-gradient(circle at 35% 30%,#87acff,var(--blue) 60%,var(--blue-d));}
+  .cell .token, .center-home .token{ position:absolute; width:76%; height:76%; }
+  .token.movable{ animation:pulse 1.2s infinite; cursor: pointer; z-index: 20; }
+  .token.stack-1{ transform:translate(-24%,-24%) scale(.88); z-index: 15; }
+  .token.stack-2{ transform:translate(24%,-24%) scale(.88); z-index: 14; }
+  .token.stack-3{ transform:translate(-24%,24%) scale(.88); z-index: 13; }
+  .token.stack-0.of4{ transform:translate(24%,24%) scale(.88); z-index: 12; }
+  @keyframes pulse{
+    0%,100%{ box-shadow:0 3px 5px rgba(0,0,0,.5), inset 0 3px 3px rgba(255,255,255,.6), inset 0 -4px 5px rgba(0,0,0,.3), 0 0 0 0 rgba(255,255,255,.7); }
+    50%{ box-shadow:0 3px 5px rgba(0,0,0,.5), inset 0 3px 3px rgba(255,255,255,.6), inset 0 -4px 5px rgba(0,0,0,.3), 0 0 0 8px rgba(255,255,255,0); }
+  }
+  .token.poof{ animation:poof .4s ease forwards; }
+  @keyframes poof{ to{ transform:scale(0); opacity:0; } }
+  .token.capture-animation{ animation: captureBounce 0.5s ease; }
+  @keyframes captureBounce {
+    0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); }
+  }
+  @media (prefers-reduced-motion:reduce){ 
+    .token.movable{animation:none; outline:2px solid #fff;} 
+    .token{transition:none;} 
+  }
+
+  .controls{
+    width:100%; max-width:520px; margin-top:18px; display:flex; align-items:center; justify-content:center; gap:24px;
+  }
+  .dice-wrap{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+  #diceBtn{
+    width:72px; height:72px; border-radius:18px; border:none; cursor:pointer;
+    background:linear-gradient(155deg,#fffef9,#ded2b2);
+    box-shadow:0 8px 0 #a9905f, 0 12px 20px rgba(0,0,0,.45);
+    display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
+    padding:12px; gap:2px; transition: all 0.1s ease;
+  }
+  #diceBtn:hover:not(:disabled){ transform: translateY(-2px); box-shadow:0 10px 0 #a9905f, 0 14px 24px rgba(0,0,0,.5); }
+  #diceBtn:active:not(:disabled){ transform: translateY(4px); box-shadow:0 2px 0 #a9905f, 0 6px 12px rgba(0,0,0,.4); }
+  #diceBtn:disabled{ opacity:.55; cursor:not-allowed; transform: none !important; }
+  #diceBtn.rolling{ animation:spin 0.5s linear infinite; }
+  @keyframes spin{ 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+  .dot{
+    width:100%; height:100%; border-radius:50%; background:#3b2a20; opacity:0; 
+    align-self:center; justify-self:center; transform:scale(.55);
+  }
+  .dice-label{ font-size:13px; color:#cfc6b0; letter-spacing:.5px; font-weight:500; }
+  .newgame-btn{
+    padding:13px 20px; border-radius:16px; border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.08); color:#f2ead6; font-weight:600; font-size:14px; cursor:pointer;
+    transition: all 0.2s ease; box-shadow: var(--shadow-sm);
+  }
+  .newgame-btn:hover{ background:rgba(255,255,255,.15); transform: translateY(-2px); }
+  .newgame-btn:active{ background:rgba(255,255,255,.2); transform: translateY(0); }
+
+  .overlay{
+    position:fixed; inset:0; background:rgba(10,12,16,.78); backdrop-filter:blur(6px);
+    display:flex; align-items:center; justify-content:center; padding:20px; z-index:50;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  .overlay.active{ opacity: 1; pointer-events: all; }
+  .sheet{
+    width:100%; max-width:420px; background:linear-gradient(165deg,#232a35,#1a1f28);
+    border:1px solid rgba(255,255,255,.15); border-radius:24px; padding:24px 22px 22px;
+    box-shadow:var(--shadow-lg); max-height:88dvh; overflow-y:auto;
+    transform: translateY(20px); transition: transform 0.3s ease;
+  }
+  .overlay.active .sheet{ transform: translateY(0); }
+  .sheet h2{ font-family:'Baloo 2'; margin:0 0 6px; font-size:24px; color:#f3ecd9; text-align: center; }
+  .sheet p.sub{ margin:0 0 20px; color:#a79f8d; font-size:14px; text-align: center; }
+  .player-row{
+    display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:16px; margin-bottom:10px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); transition: all 0.2s ease;
+  }
+  .player-row:hover{ background:rgba(255,255,255,.1); transform: translateX(4px); }
+  .player-row .swatch{ width:20px; height:20px; border-radius:50%; flex-shrink:0; box-shadow:inset 0 -2px 3px rgba(0,0,0,.3); }
+  .player-row .pname{ flex:1; font-weight:600; font-size:15px; }
+  .seg{ display:flex; background:rgba(0,0,0,.35); border-radius:12px; padding:3px; gap:3px; }
+  .seg button{
+    border:none; background:transparent; color:#b7ad99; font-size:12px; font-weight:600;
+    padding:7px 12px; border-radius:10px; cursor:pointer; transition: all 0.2s ease;
+  }
+  .seg button.active{ background:var(--brass); color:#2a2118; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+  .toggle-in{
+    width:38px; height:22px; border-radius:22px; background:rgba(0,0,0,.35); position:relative; cursor:pointer; 
+    flex-shrink:0; border:1px solid rgba(255,255,255,.15); transition: all 0.2s ease;
+  }
+  .toggle-in.on{ background:#3b8a5e; }
+  .toggle-in .knob{
+    position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#e9e2cf; 
+    transition:transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  .toggle-in.on .knob{ transform:translateX(16px); }
+  .primary-btn{
+    width:100%; margin-top:16px; padding:14px; border:none; border-radius:16px; font-weight:700; font-size:16px;
+    background:linear-gradient(155deg,var(--brass-light),var(--brass)); color:#2a2118; cursor:pointer;
+    box-shadow: var(--shadow-md); transition: all 0.2s ease;
+  }
+  .primary-btn:hover:not(:disabled){ transform: translateY(-2px); box-shadow: 0 6px 12px rgba(0,0,0,0.3); }
+  .primary-btn:active:not(:disabled){ transform: translateY(0); box-shadow: var(--shadow-sm); }
+  .primary-btn:disabled{ opacity:.45; transform: none; box-shadow: none; }
+  .hint{ font-size:12.5px; color:#9d947f; text-align:center; margin-top:10px; }
+  .rules-list{ font-size:14px; color:#d7cfbb; line-height:1.7; padding-left:20px; margin:0 0 20px; }
+  .win-emoji{ font-size:50px; text-align:center; display:block; margin-bottom:10px; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+  .win-title{ text-align:center; font-family:'Baloo 2'; font-size:26px; margin:0 0 6px; color: var(--brass-light); }
+  .win-sub{ text-align:center; color:#b7ad99; font-size:15px; margin:0 0 18px; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideInUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  @media (max-width: 480px) {
+    .topbar { margin-bottom: 12px; }
+    .brand { font-size: 24px; }
+    .turnbar { padding: 10px 12px; margin-bottom: 12px; }
+    .controls { margin-top: 14px; gap: 18px; }
+    #diceBtn { width: 64px; height: 64px; }
+    .newgame-btn { padding: 11px 16px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <p class="brand"><span class="die-emoji">🎲</span> Ludo</p>
+    <button class="icon-btn" id="rulesBtn" aria-label="How to play">?</button>
+  </div>
+
+  <div class="turnbar">
+    <div class="turn-dot" id="turnDot"></div>
+    <div class="turn-text">
+      <b id="turnName">Set up your game</b>
+      <span class="turn-status" id="turnStatus">Choose your players below</span>
+    </div>
+    <div class="home-tally" id="homeTally"></div>
+  </div>
+
+  <div class="board-frame"><div id="board"></div></div>
+
+  <div class="controls">
+    <div class="dice-wrap">
+      <button id="diceBtn" aria-label="Roll dice">
+        <span class="dot" data-p="1"></span><span class="dot" data-p="2"></span><span class="dot" data-p="3"></span>
+        <span class="dot" data-p="4"></span><span class="dot" data-p="5"></span><span class="dot" data-p="6"></span>
+        <span class="dot" data-p="7"></span><span class="dot" data-p="8"></span><span class="dot" data-p="9"></span>
+      </button>
+      <span class="dice-label" id="diceLabel">Tap to roll</span>
+    </div>
+    <button class="newgame-btn" id="newGameBtn">New Game</button>
+  </div>
+
+  <div class="overlay" id="setupOverlay">
+    <div class="sheet">
+      <h2>Gather your players</h2>
+      <p class="sub">Turn colors on or off, and pick Human or Computer for each.</p>
+      <div id="playerRows"></div>
+      <button class="primary-btn" id="startBtn">Start Game</button>
+      <p class="hint">Need at least 2 players in the game.</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="rulesOverlay">
+    <div class="sheet">
+      <h2>How to play</h2>
+      <ol class="rules-list">
+        <li>Roll the dice on your turn. Roll a <b>6</b> to bring a token out of your yard.</li>
+        <li>Tap a glowing token to move it forward by the dice count.</li>
+        <li>Land on an opponent's token to send it back to its yard — unless the square has a ★, which is a safe square.</li>
+        <li>Roll a 6 and you get to roll again right after your move.</li>
+        <li>Get all 4 tokens home to win!</li>
+      </ol>
+      <button class="primary-btn" id="closeRulesBtn">Got it</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="winOverlay">
+    <div class="sheet">
+      <span class="win-emoji">🏆</span>
+      <p class="win-title" id="winTitle">Winner!</p>
+      <p class="win-sub">All four tokens made it home.</p>
+      <button class="primary-btn" id="playAgainBtn">Play Again</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+
+  const PATH = [[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],
+    [4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],
+    [10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],
+    [8,1],[8,0],[7,0],[6,0]];
+  const START_INDEX = {red:0, green:13, yellow:26, blue:39};
+  const SAFE_INDICES = new Set([0,8,13,21,26,34,39,47]);
+  const HOME_COLUMNS = {
+    red:[[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+    green:[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+    yellow:[[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
+    blue:[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]
+  };
+  const COLORS = ["red","green","yellow","blue"];
+  const NAMES = {red:"Red", green:"Green", yellow:"Yellow", blue:"Blue"};
+  const YARD_GRID = {
+    red:{col:"1 / 7", row:"1 / 7"}, green:{col:"10 / 16", row:"1 / 7"},
+    blue:{col:"1 / 7", row:"10 / 16"}, yellow:{col:"10 / 16", row:"10 / 16"}
+  };
+
+  let state = null;
+  const cellMap = new Map();
+  const yardSlotMap = {red:[],green:[],yellow:[],blue:[]};
+
+  function freshTokens(){ return [{steps:-1},{steps:-1},{steps:-1},{steps:-1}]; }
+
+  function newState(playerConfig){
+    return {
+      players: COLORS.filter(c=>playerConfig[c].included).map(c=>({
+        color:c, isAI: playerConfig[c].isAI, tokens: freshTokens(), finished:0
+      })),
+      turnIdx:0, dice:0, sixStreak:0, awaitingMove:false, movable:[], gameOver:false
+    };
+  }
+
+  const boardEl = document.getElementById("board");
+  function buildBoard(){
+    boardEl.innerHTML = "";
+    cellMap.clear();
+
+    PATH.forEach((rc,i)=>{
+      const [r,c] = rc;
+      const div = document.createElement("div");
+      div.className = "cell" + (SAFE_INDICES.has(i) ? " safe" : "");
+      Object.entries(START_INDEX).forEach(([color,idx])=>{ if(idx===i) div.classList.add("entry-"+color); });
+      div.style.gridColumn = (c+1); div.style.gridRow = (r+1);
+      boardEl.appendChild(div);
+      cellMap.set(r+","+c, div);
+    });
+    COLORS.forEach(color=>{
+      HOME_COLUMNS[color].forEach(([r,c])=>{
+        const div = document.createElement("div");
+        div.className = "cell homecol-"+color;
+        div.style.gridColumn = (c+1); div.style.gridRow = (r+1);
+        boardEl.appendChild(div);
+        cellMap.set(r+","+c, div);
+      });
+    });
+    COLORS.forEach(color=>{
+      const yard = document.createElement("div");
+      yard.className = "yard yard-"+color;
+      yard.style.gridColumn = YARD_GRID[color].col;
+      yard.style.gridRow = YARD_GRID[color].row;
+      const inner = document.createElement("div");
+      inner.className = "yard-inner";
+      yardSlotMap[color] = [];
+      for(let i=0;i<4;i++){
+        const slot = document.createElement("div");
+        slot.className = "yard-slot";
+        inner.appendChild(slot);
+        yardSlotMap[color].push(slot);
+      }
+      yard.appendChild(inner);
+      boardEl.appendChild(yard);
+    });
+    const center = document.createElement("div");
+    center.className = "center-home";
+    center.style.gridColumn = "7 / 10"; center.style.gridRow = "7 / 10";
+    boardEl.appendChild(center);
+  }
+
+  function cellForToken(color, steps){
+    if(steps < 0) return null;
+    if(steps <= 50){
+      const idx = (START_INDEX[color] + steps) % 52;
+      return PATH[idx];
+    }
+    if(steps <= 56) return HOME_COLUMNS[color][steps-51];
+    return null;
+  }
+  function isMainTrack(steps){ return steps>=0 && steps<=50; }
+  function globalIndex(color, steps){ return (START_INDEX[color] + steps) % 52; }
+
+  function occupantsAt(color, steps, excludePlayerColor, excludeTokenIdx){
+    const result = [];
+    if(!isMainTrack(steps)) return result;
+    const gIdx = globalIndex(color, steps);
+    state.players.forEach(p=>{
+      p.tokens.forEach((t,ti)=>{
+        if(p.color===excludePlayerColor && ti===excludeTokenIdx) return;
+        if(!isMainTrack(t.steps)) return;
+        if(globalIndex(p.color, t.steps) === gIdx) result.push({playerColor:p.color, tokenIdx:ti});
+      });
+    });
+    return result;
+  }
+
+  function getMovable(player, dice){
+    const list = [];
+    player.tokens.forEach((t,i)=>{
+      if(t.steps === -1){ if(dice===6) list.push(i); return; }
+      if(t.steps === 57) return;
+      const ns = t.steps + dice;
+      if(ns <= 57) list.push(i);
+    });
+    return list;
+  }
+
+  function clearTokens(){
+    document.querySelectorAll(".token").forEach(el=>el.remove());
+  }
+
+  function renderAll(){
+    clearTokens();
+    if(!state) return;
+    state.players.forEach(p=>{
+      const groups = new Map();
+      p.tokens.forEach((t,i)=>{
+        let key;
+        if(t.steps===-1) key = "yard"+i;
+        else if(t.steps===57) key = "finished";
+        else { const rc = cellForToken(p.color, t.steps); key = rc[0]+","+rc[1]; }
+        if(!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(i);
+      });
+      groups.forEach((idxs, key)=>{
+        idxs.forEach((tokenIdx, stackPos)=>{
+          const tok = document.createElement("div");
+          tok.className = "token token-"+p.color;
+          tok.dataset.color = p.color;
+          tok.dataset.tokenIdx = tokenIdx;
+          if(idxs.length>1 && stackPos>0){
+            tok.classList.add("stack-"+stackPos);
+          }
+          if(key.startsWith("yard")){
+            yardSlotMap[p.color][tokenIdx].appendChild(tok);
+          } else if(key==="finished"){
+            return;
+          } else {
+            const cellEl = cellMap.get(key);
+            if(cellEl) cellEl.appendChild(tok);
+          }
+          if(state.awaitingMove && p===currentPlayer() && state.movable.includes(tokenIdx)){
+            tok.classList.add("movable");
+          }
+        });
+      });
+    });
+    renderTurnBar();
+  }
+
+  function currentPlayer(){ return state.players[state.turnIdx]; }
+  function colorHex(c){ return {red:"var(--red)",green:"var(--green)",yellow:"var(--yellow)",blue:"var(--blue)"}[c]; }
+
+  function renderTurnBar(){
+    const p = currentPlayer();
+    document.getElementById("turnDot").style.background = colorHex(p.color);
+    document.getElementById("turnName").textContent = NAMES[p.color] + (p.isAI ? " (Computer)" : "") + "'s turn";
+    let status = "Tap the dice to roll";
+    if(state.gameOver) status = "Game over";
+    else if(p.isAI && !state.awaitingMove) status = "Thinking…";
+    else if(state.awaitingMove) status = state.movable.length ? "Tap a glowing token to move" : "No moves available";
+    document.getElementById("turnStatus").textContent = status;
+
+    const tally = document.getElementById("homeTally");
+    tally.innerHTML = "";
+    state.players.forEach(p=>{
+      const s = document.createElement("span");
+      s.style.color = colorHex(p.color);
+      s.textContent = "🏠"+p.finished+"/4";
+      tally.appendChild(s);
+    });
+  }
+
+  const diceBtn = document.getElementById("diceBtn");
+  const diceLabel = document.getElementById("diceLabel");
+  const FACES = {1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+  function showFace(val){
+    diceBtn.querySelectorAll(".dot").forEach(d=>{
+      d.style.opacity = FACES[val].includes(+d.dataset.p) ? "1" : "0";
+    });
+  }
+  showFace(1);
+
+  function rollDice(){
+    if(!state || state.gameOver || state.awaitingMove) return;
+    diceBtn.disabled = true;
+    diceBtn.classList.add("rolling");
+    diceLabel.textContent = "Rolling…";
+    let ticks = 0;
+    const spin = setInterval(()=>{ showFace(1+Math.floor(Math.random()*6)); ticks++; }, 60);
+    setTimeout(()=>{
+      clearInterval(spin);
+      diceBtn.classList.remove("rolling");
+      const val = 1 + Math.floor(Math.random()*6);
+      showFace(val);
+      state.dice = val;
+      diceLabel.textContent = "You rolled "+val;
+      const player = currentPlayer();
+      const movable = getMovable(player, val);
+      state.movable = movable;
+      if(val===6) state.sixStreak++; else state.sixStreak = 0;
+
+      if(movable.length===0){
+        state.awaitingMove = false;
+        renderTurnBar();
+        setTimeout(()=> advanceTurn(val===6 && state.sixStreak<3), 500);
+        return;
+      }
+      state.awaitingMove = true;
+      renderAll();
+      diceBtn.disabled = true;
+
+      if(player.isAI){
+        setTimeout(()=> aiChooseAndMove(player, movable, val), 650);
+      } else {
+        diceBtn.disabled = true;
+      }
+    }, 620);
+  }
+  diceBtn.addEventListener("click", rollDice);
+
+  function moveToken(player, tokenIdx, dice){
+    const t = player.tokens[tokenIdx];
+    const wasYard = t.steps === -1;
+    const newSteps = wasYard ? 0 : t.steps + dice;
+    t.steps = newSteps;
+
+    let captured = false;
+    if(isMainTrack(newSteps) && !SAFE_INDICES.has(globalIndex(player.color, newSteps))){
+      const occ = occupantsAt(player.color, newSteps, player.color, tokenIdx);
+      occ.forEach(o=>{
+        const opTok = state.players.find(pp=>pp.color===o.playerColor).tokens[o.tokenIdx];
+        opTok.steps = -1;
+        captured = true;
+      });
+    }
+
+    let finished = false;
+    if(newSteps === 57){ player.finished++; finished = true; }
+
+    state.awaitingMove = false;
+    state.movable = [];
+    renderAll();
+    checkWin(player);
+    if(state.gameOver) return;
+
+    const rollAgain = (dice===6 && state.sixStreak<3);
+    setTimeout(()=> advanceTurn(rollAgain), captured || finished ? 550 : 300);
+  }
+
+  function onTokenTap(e){
+    const tok = e.target.closest(".token");
+    if(!tok || !state || !state.awaitingMove) return;
+    const player = currentPlayer();
+    if(player.isAI) return;
+    if(tok.dataset.color !== player.color) return;
+    const tokenIdx = +tok.dataset.tokenIdx;
+    if(!state.movable.includes(tokenIdx)) return;
+    moveToken(player, tokenIdx, state.dice);
+  }
+  boardEl.addEventListener("click", onTokenTap);
+
+  function aiChooseAndMove(player, movable, dice){
+    let best = movable[0], bestScore = -Infinity;
+    movable.forEach(idx=>{
+      const t = player.tokens[idx];
+      const wasYard = t.steps===-1;
+      const ns = wasYard ? 0 : t.steps + dice;
+      let score = ns;
+      if(ns===57) score += 1000;
+      if(wasYard) score += 80;
+      if(isMainTrack(ns) && !SAFE_INDICES.has(globalIndex(player.color, ns))){
+        const occ = occupantsAt(player.color, ns, player.color, idx);
+        if(occ.length) score += 500;
+      }
+      if(score > bestScore){ bestScore = score; best = idx; }
+    });
+    moveToken(player, best, dice);
+  }
+
+  function advanceTurn(rollAgain){
+    if(state.gameOver) return;
+    if(!rollAgain){
+      state.sixStreak = 0;
+      do{
+        state.turnIdx = (state.turnIdx+1) % state.players.length;
+      } while(state.players[state.turnIdx].finished===4 && state.players.some(p=>p.finished<4));
+    }
+    state.dice = 0;
+    diceBtn.disabled = false;
+    diceLabel.textContent = "Tap to roll";
+    showFace(1);
+    renderAll();
+    const p = currentPlayer();
+    if(p.isAI && !state.gameOver){
+      diceBtn.disabled = true;
+      setTimeout(rollDice, 700);
+    }
+  }
+
+  function checkWin(player){
+    if(player.finished===4){
+      state.gameOver = true;
+      document.getElementById("winTitle").textContent = NAMES[player.color]+" wins! 🎉";
+      document.getElementById("winOverlay").classList.add("active");
+    }
+  }
+
+  const defaultConfig = {
+    red:{included:true, isAI:false},
+    green:{included:true, isAI:true},
+    yellow:{included:true, isAI:true},
+    blue:{included:true, isAI:true}
+  };
+  let config = JSON.parse(JSON.stringify(defaultConfig));
+
+  function renderSetup(){
+    const wrap = document.getElementById("playerRows");
+    wrap.innerHTML = "";
+    COLORS.forEach(color=>{
+      const row = document.createElement("div");
+      row.className = "player-row";
+      row.innerHTML = `
+        <span class="swatch" style="background:${colorHexPlain(color)}"></span>
+        <span class="pname">${NAMES[color]}</span>
+        <div class="seg" data-color="${color}">
+          <button data-mode="human" class="${!config[color].isAI?'active':''}">Human</button>
+          <button data-mode="ai" class="${config[color].isAI?'active':''}">Computer</button>
+        </div>
+        <div class="toggle-in ${config[color].included?'on':''}" data-color="${color}"><div class="knob"></div></div>
+      `;
+      wrap.appendChild(row);
+    });
+    wrap.querySelectorAll(".seg button").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        const color = btn.closest(".seg").dataset.color;
+        config[color].isAI = (btn.dataset.mode === "ai");
+        renderSetup();
+      });
+    });
+    wrap.querySelectorAll(".toggle-in").forEach(t=>{
+      t.addEventListener("click", ()=>{
+        const color = t.dataset.color;
+        config[color].included = !config[color].included;
+        renderSetup();
+      });
+    });
+    const includedCount = COLORS.filter(c=>config[c].included).length;
+    document.getElementById("startBtn").disabled = includedCount < 2;
+  }
+  function colorHexPlain(c){ return {red:"#e0483e",green:"#2e8b57",yellow:"#f0b429",blue:"#2f6fed"}[c]; }
+
+  document.getElementById("startBtn").addEventListener("click", ()=>{
+    const includedCount = COLORS.filter(c=>config[c].included).length;
+    if(includedCount < 2) return;
+    state = newState(config);
+    document.getElementById("setupOverlay").classList.remove("active");
+    document.getElementById("winOverlay").classList.remove("active");
+    diceBtn.disabled = false;
+    diceLabel.textContent = "Tap to roll";
+    showFace(1);
+    renderAll();
+    const p = currentPlayer();
+    if(p.isAI){ diceBtn.disabled = true; setTimeout(rollDice, 700); }
+  });
+
+  document.getElementById("newGameBtn").addEventListener("click", ()=>{
+    document.getElementById("setupOverlay").classList.add("active");
+    document.getElementById("winOverlay").classList.remove("active");
+    renderSetup();
+  });
+  document.getElementById("playAgainBtn").addEventListener("click", ()=>{
+    document.getElementById("winOverlay").classList.remove("active");
+    document.getElementById("setupOverlay").classList.add("active");
+    renderSetup();
+  });
+  document.getElementById("rulesBtn").addEventListener("click", ()=>{
+    document.getElementById("rulesOverlay").classList.add("active");
+  });
+  document.getElementById("closeRulesBtn").addEventListener("click", ()=>{
+    document.getElementById("rulesOverlay").classList.remove("active");
+  });
+
+  buildBoard();
+  renderSetup();
+  document.getElementById("setupOverlay").classList.add("active");
+})();
+</script>
+</body>
+</html> 
