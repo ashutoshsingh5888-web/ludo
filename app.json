@@ -33,7 +33,14 @@
           "imageWidth": 76
         }
       ],
-      "expo-asset"
+      [
+        "expo-asset",
+        {
+          "assets": [
+            "./assets/ludo"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
